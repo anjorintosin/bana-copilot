@@ -452,11 +452,17 @@ async function loadUserKey(userId: string): Promise<AiCreds | null> {
   }
 }
 
+/**
+ * The server's key comes first. Keys people saved on the old Plan page can no longer be changed
+ * or removed in the app, so a revoked one would otherwise break that account for good. A saved
+ * key is only used when the server has none.
+ */
 export async function resolveAi(userId: string): Promise<AiResolve> {
-  const creds = await loadUserKey(userId);
-  if (creds) return { ok: true, creds };
-
-  const envKey = process.env.OPENAI_API_KEY?.trim();
+  const envKey = process.env.OPENAI_API_KEY?.trim().replace(/^(["'])(.*)\1$/, "$2");
+  if (!envKey) {
+    const creds = await loadUserKey(userId);
+    if (creds) return { ok: true, creds };
+  }
   if (envKey) {
     return {
       ok: true,
